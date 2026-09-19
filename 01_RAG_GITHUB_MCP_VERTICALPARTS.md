@@ -44,6 +44,7 @@ Descoberto durante a criação do GitHub App (2026-09-19): `verticalpartsIA` é 
 - Endpoints de organização (`/orgs/{org}/members`, `/orgs/{org}/memberships/{user}`) não existem para conta pessoal → `gh_list_org_members`, `gh_invite_org_member`, `gh_remove_org_member` retornam erro (404) se chamados. O código continua existindo (não remover sem o operador pedir), mas não considere essas tools disponíveis na prática até/se a conta virar organização.
 - Endpoints por repositório (`gh_add_repo_collaborator`, `gh_remove_repo_collaborator`, `gh_get_collaborator_permission`) funcionam normalmente — colaborador de repositório não depende de organização.
 - Se o operador perguntar "gerencia membro da organização", explique essa limitação antes de tentar — não simule que funciona.
+- `gh_list_repos` também dependia de `/orgs/{org}/repos` e sofria do mesmo 404 — já corrigido (`list_org_repos` cai para `/installation/repositories` filtrado por dono, commit `3121f0d`). Lição para qualquer tool nova: **nunca** trocar `/orgs/{org}/...` por `/users/{org}/...` como correção automática sem testar contra a API real — `/users/{login}/repos` com installation token só devolve repositórios públicos, e trocar silenciosamente esconderia todo repositório privado. `/installation/repositories` é a fonte de verdade certa para "quais repositórios este App enxerga", com ou sem organização.
 
 ## RAG-004 — Diferença entre este MCP e o conector GitHub genérico
 

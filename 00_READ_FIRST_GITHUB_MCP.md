@@ -44,6 +44,8 @@ Evidência de homologação (2026-09-19, contra `api.github.com` real, App ID `5
 
 **Deploy público concluído e homologado (2026-09-19)**: `https://github-mcp.vpsistema.com/mcp` está no ar, atrás de Nginx + TLS (Let's Encrypt, expira 2026-12-18) + `X-API-Key`, servido pelo `verticalparts-github-mcp.service` (systemd, usuário `github-mcp`, bind `127.0.0.1:8021`).
 
+**Bug adicional encontrado e corrigido após o deploy (2026-09-19)**: ao testar `gh_list_repos` de verdade pelo protocolo MCP (não só pelo script de homologação), o endpoint `GET /orgs/{org}/repos` retornou `404` — mesma causa raiz do parágrafo acima (conta pessoal, não org). Primeira tentativa de correção trocou para `GET /users/{login}/repos`, mas isso se mostrou **pior**: esse endpoint só devolve repositórios **públicos** com um installation token, escondendo silenciosamente todos os privados (14 de 35, faltando justamente os de produção como `005_vpclick`/`003_requisicoes`). Correção final (commit `3121f0d`): `list_org_repos` cai para `GET /installation/repositories` (o mesmo endpoint que `gh_whoami` já usa) filtrado por dono, que devolve os 35 repositórios corretos (21 privados + 14 públicos). Lição registrada: perda silenciosa de dado é pior que erro visível — sempre preferir o endpoint que já foi provado retornar o conjunto completo.
+
 Evidência de homologação do protocolo MCP em si (via HTTPS público, requisições reais):
 - sem `X-API-Key`: `401` ✓
 - com `X-API-Key` errada: `401` ✓
