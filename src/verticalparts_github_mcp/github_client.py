@@ -50,7 +50,19 @@ class GitHubClient:
     # --- whoami / app ---
 
     async def get_app(self) -> Any:
-        return await self.request_ok("GET", "/app")
+        # GET /app é autenticado como o App em si (JWT), não como uma instalação —
+        # é o único endpoint da API que exige isso; não passa por _headers()/request().
+        app_jwt = github_app_auth._build_jwt()
+        headers = {
+            "Authorization": f"Bearer {app_jwt}",
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": API_VERSION,
+        }
+        async with httpx.AsyncClient(timeout=30) as client:
+            resp = await client.get(f"{settings.github_api_base}/app", headers=headers)
+        if resp.status_code >= 400:
+            raise RuntimeError(f"GitHub API GET /app -> {resp.status_code}: {resp.text[:1000]}")
+        return resp.json()
 
     async def get_installation_repositories(self) -> Any:
         return await self.request_ok("GET", "/installation/repositories", params={"per_page": 100})
