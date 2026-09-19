@@ -64,22 +64,30 @@ class GitHubClient:
             raise RuntimeError(f"GitHub API GET /app -> {resp.status_code}: {resp.text[:1000]}")
         return resp.json()
 
-    async def get_installation_repositories(self) -> Any:
-        return await self.request_ok("GET", "/installation/repositories", params={"per_page": 100})
+    async def get_installation_repositories(self, page: int = 1, per_page: int = 100) -> Any:
+        return await self.request_ok(
+            "GET", "/installation/repositories", params={"page": page, "per_page": per_page}
+        )
 
     # --- repos ---
 
     async def list_org_repos(self, org: str, page: int, per_page: int) -> Any:
-        params = {"page": page, "per_page": per_page, "sort": "updated"}
-        resp = await self.request("GET", f"/orgs/{org}/repos", params=params)
-        if resp.status_code == 404:
-            # `org` pode ser uma conta de usuário comum, não uma organização
-            # (GET /orgs/{org}/repos só existe para organização) — cai para
-            # o endpoint equivalente de conta pessoal.
-            resp = await self.request("GET", f"/users/{org}/repos", params=params)
-        if resp.status_code >= 400:
-            raise RuntimeError(f"GitHub API GET /orgs-ou-users/{org}/repos -> {resp.status_code}: {resp.text[:1000]}")
-        return resp.json()
+        # GET /orgs/{org}/repos só existe para organização de verdade; para conta de
+        # usuário (caso de verticalpartsIA) esse endpoint dá 404. Em vez de trocar
+        # para GET /users/{org}/repos (que, testado na prática, só devolve
+        # repositórios PÚBLICOS mesmo com o installation token — perderia todo
+        # repositório privado silenciosamente), a fonte de verdade correta é
+        # sempre a própria lista de repositórios da instalação do App, que
+        # inclui privados e não depende de organização existir.
+        resp = await self.request("GET", f"/orgs/{org}/repos", params={"page": page, "per_page": per_page, "sort": "updated"})
+        if resp.status_code != 404:
+            if resp.status_code >= 400:
+                raise RuntimeError(f"GitHub API GET /orgs/{org}/repos -> {resp.status_code}: {resp.text[:1000]}")
+            return resp.json()
+
+        data = await self.get_installation_repositories(page=page, per_page=per_page)
+        repos = data.get("repositories", []) if isinstance(data, dict) else data
+        return [r for r in repos if r.get("owner", {}).get("login", "").lower() == org.lower()]
 
     async def get_repo(self, owner: str, repo: str) -> Any:
         return await self.request_ok("GET", f"/repos/{owner}/{repo}")
