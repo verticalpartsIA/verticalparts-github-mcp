@@ -1,7 +1,7 @@
 # CLAUDE.md — VerticalParts GitHub MCP
 
 Versão operacional: 2026-09-19
-Status: homologado em produção — endpoint público ativo em `https://github-mcp.vpsistema.com/mcp`
+Status: **homologação encerrada**, em produção — endpoint público ativo em `https://github-mcp.vpsistema.com/mcp`. Validado com leitura, escrita crítica completa (branch/arquivo/PR/comentário/issue) e o protocolo MCP em si, tudo contra a API real do GitHub. Ver `00_READ_FIRST` seção 4 para o relato completo.
 
 ## Leitura obrigatória
 

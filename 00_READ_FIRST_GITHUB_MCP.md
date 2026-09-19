@@ -52,7 +52,14 @@ Evidência de homologação do protocolo MCP em si (via HTTPS público, requisi�
 - `initialize` com a chave correta: `200`, `serverInfo.name="VerticalParts GitHub"`, `protocolVersion="2024-11-05"` ✓
 - `tools/list`: **38 tools**, sem duplicidade, batendo exatamente com o catálogo do README ✓
 
-Isso fecha todos os critérios de aceite da PARTE I do runbook. Este MCP pode ser considerado **homologado em produção**.
+Isso fecha todos os critérios de aceite da PARTE I do runbook.
+
+**Homologação funcional ampliada (2026-09-19)** — depois do deploy, testes reais adicionais via `tools/call` no protocolo MCP público, todos contra `verticalparts-github-mcp` (repositório próprio do MCP, baixo blast radius), com limpeza completa ao final de cada um:
+- `gh_list_repos` (após o fix da nota acima): 35 repositórios corretos, 21 privados + 14 públicos ✓
+- `gh_create_branch` → `gh_commit_file` → `gh_create_pull_request` → `gh_comment_issue` → `gh_get_pull_request`: ciclo completo de PR real (branch criada, arquivo commitado e assinado/verificado via GPG, PR [#2](https://github.com/verticalpartsIA/verticalparts-github-mcp/pull/2) criado, comentado, lido de volta com `mergeable_state=clean`), depois fechado sem merge e branch apagada — nenhum resíduo no repositório ✓
+- `gh_create_issue` → leitura → fechamento (issue [#1](https://github.com/verticalpartsIA/verticalparts-github-mcp/issues/1)) ✓
+
+**Status final: homologação encerrada.** Este MCP está em produção, com autenticação, leitura, escrita crítica (branch/arquivo/PR/comentário/issue) e o próprio protocolo MCP público todos validados contra a API real do GitHub, não apenas testados localmente. Dois bugs reais foram encontrados e corrigidos no processo (`get_app` usando credencial errada; `gh_list_repos` quebrado para conta pessoal, com um near-miss de perda silenciosa de repositórios privados na primeira tentativa de correção) — ambos documentados com a causa raiz e a lição, não só o patch.
 
 ## 5. Próximos passos (não-bloqueantes)
 
