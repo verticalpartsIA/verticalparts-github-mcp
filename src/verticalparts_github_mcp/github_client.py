@@ -70,9 +70,16 @@ class GitHubClient:
     # --- repos ---
 
     async def list_org_repos(self, org: str, page: int, per_page: int) -> Any:
-        return await self.request_ok(
-            "GET", f"/orgs/{org}/repos", params={"page": page, "per_page": per_page, "sort": "updated"}
-        )
+        params = {"page": page, "per_page": per_page, "sort": "updated"}
+        resp = await self.request("GET", f"/orgs/{org}/repos", params=params)
+        if resp.status_code == 404:
+            # `org` pode ser uma conta de usuário comum, não uma organização
+            # (GET /orgs/{org}/repos só existe para organização) — cai para
+            # o endpoint equivalente de conta pessoal.
+            resp = await self.request("GET", f"/users/{org}/repos", params=params)
+        if resp.status_code >= 400:
+            raise RuntimeError(f"GitHub API GET /orgs-ou-users/{org}/repos -> {resp.status_code}: {resp.text[:1000]}")
+        return resp.json()
 
     async def get_repo(self, owner: str, repo: str) -> Any:
         return await self.request_ok("GET", f"/repos/{owner}/{repo}")
