@@ -53,6 +53,8 @@ List, set, remove. Diferente de secret: valor não é sensível por design da pr
 ### FR-010 — Membros e colaboradores
 List membros da org, consultar permissão de colaborador, adicionar/remover colaborador de repositório, convidar/atualizar papel de membro da org, remover membro da org.
 
+**Nota (2026-09-19)**: `verticalpartsIA` é conta de usuário, não organização — a parte "membros da org" desta seção não tem endpoint real para funcionar hoje (a API do GitHub não tem esse conceito para conta pessoal). A parte "colaborador de repositório" funciona normalmente, independe de organização. Ver `01_RAG` RAG-003A.
+
 ### FR-011 — Break-glass
 `gh_api_call` para qualquer endpoint REST oficial ainda sem wrapper semântico. GET sem confirmação; qualquer outro método exige `GITHUB_ALLOW_BREAK_GLASS=true` e `confirmation='BREAK_GLASS'`.
 

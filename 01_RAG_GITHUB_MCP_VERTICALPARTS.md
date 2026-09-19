@@ -24,17 +24,26 @@ O VerticalParts GitHub MCP transforma intenção operacional sobre o GitHub da o
 4. Documentação canônica numerada da raiz.
 5. Memória de conversa.
 
-## RAG-003 — Topologia (planejada — ver 00_READ_FIRST seção 4 para status real)
+## RAG-003 — Topologia (ver 00_READ_FIRST seção 4 para o relato completo de homologação)
 
 GitHub MCP:
-- endpoint planejado: `https://github-mcp.vpsistema.com/mcp`
+- rodando hoje: local (stdio) em `/opt/verticalparts-github-mcp` na VPS, usuário de serviço `github-mcp`
+- endpoint público planejado (falta deploy): `https://github-mcp.vpsistema.com/mcp`
 - transporte: Streamable HTTP
 - autenticação pública: X-API-Key no gateway/Nginx
 - bind interno planejado: `127.0.0.1:8021`
 - serviço: `verticalparts-github-mcp.service`
-- autenticação com o GitHub: App dedicado (App ID + chave privada + installation ID)
+- autenticação com o GitHub: App dedicado `verticalparts-github-mcp`, App ID `5003128`, instalado em `@verticalpartsIA`
 
-Organização administrada: `verticalpartsIA` (34 repositórios conhecidos em 2026-09-19; ver `gh_list_repos` para a lista real e atual — não copiar essa contagem para o futuro sem reconferir).
+Conta administrada: `@verticalpartsIA` (35 repositórios em 2026-09-19; ver `gh_list_repos`/`gh_whoami` para a lista real e atual — não copiar essa contagem para o futuro sem reconferir).
+
+## RAG-003A — `verticalpartsIA` é conta pessoal, não organização
+
+Descoberto durante a criação do GitHub App (2026-09-19): `verticalpartsIA` é uma conta de usuário do GitHub, não uma organização. Isso não muda nada do modelo de risco/confirmação, mas muda o que funciona de verdade:
+
+- Endpoints de organização (`/orgs/{org}/members`, `/orgs/{org}/memberships/{user}`) não existem para conta pessoal → `gh_list_org_members`, `gh_invite_org_member`, `gh_remove_org_member` retornam erro (404) se chamados. O código continua existindo (não remover sem o operador pedir), mas não considere essas tools disponíveis na prática até/se a conta virar organização.
+- Endpoints por repositório (`gh_add_repo_collaborator`, `gh_remove_repo_collaborator`, `gh_get_collaborator_permission`) funcionam normalmente — colaborador de repositório não depende de organização.
+- Se o operador perguntar "gerencia membro da organização", explique essa limitação antes de tentar — não simule que funciona.
 
 ## RAG-004 — Diferença entre este MCP e o conector GitHub genérico
 

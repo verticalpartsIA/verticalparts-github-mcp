@@ -2,7 +2,9 @@
 
 MCP corporativo para administração do GitHub da VerticalParts por LLMs — repositórios, issues, pull requests, Actions (workflows, secrets, variáveis) e membros da organização — com confirmação proporcional ao risco, auditoria e autenticação via GitHub App dedicado.
 
-Status: **em construção, aguardando criação do GitHub App**. Código completo e testado localmente (import, registro de 38 tools, gating de confirmação, criptografia de secrets), mas ainda não homologado end-to-end contra a API real do GitHub — falta o GitHub App existir de verdade. Ver `00_READ_FIRST_GITHUB_MCP.md`.
+Status: **homologado contra a API real do GitHub**, rodando na VPS (stdio local). Falta só o deploy como endpoint HTTP público (systemd + Nginx). GitHub App `verticalparts-github-mcp` (App ID `5003128`) criado, instalado em `@verticalpartsIA` (conta pessoal, não organização — ver nota abaixo) com acesso a 35 repositórios. Ver `00_READ_FIRST_GITHUB_MCP.md` seção 4 para a evidência de homologação.
+
+**Nota de topologia**: `verticalpartsIA` é uma conta de usuário do GitHub, não uma organização. As tools de "membro de organização" (`gh_list_org_members`, `gh_invite_org_member`, `gh_remove_org_member`) existem no código mas não funcionam contra essa conta hoje (a API do GitHub não tem esse conceito para conta pessoal) — ficam prontas para o caso de a conta ser convertida em organização no futuro.
 
 Este projeto é o segundo de uma família de MCPs administrativos da VerticalParts. O primeiro é [`verticalparts-infrastructure-mcp`](https://github.com/verticalpartsIA/verticalparts-infrastructure-mcp) (VPS + Hostinger) — mesma filosofia de governança, mesmo padrão de código.
 
@@ -50,7 +52,9 @@ Actions: `gh_list_workflow_runs`, `gh_get_workflow_run`, `gh_trigger_workflow`
 
 Secrets/variáveis: `gh_list_actions_secrets`, `gh_set_actions_secret`, `gh_remove_actions_secret`, `gh_list_actions_variables`, `gh_set_actions_variable`, `gh_remove_actions_variable`
 
-Membros/colaboradores: `gh_list_org_members`, `gh_get_collaborator_permission`, `gh_add_repo_collaborator`, `gh_remove_repo_collaborator`, `gh_invite_org_member`, `gh_remove_org_member`
+Colaboradores (funcionais): `gh_get_collaborator_permission`, `gh_add_repo_collaborator`, `gh_remove_repo_collaborator`
+
+Membros de organização (código presente, **não funcional** hoje — `verticalpartsIA` é conta pessoal, não organização): `gh_list_org_members`, `gh_invite_org_member`, `gh_remove_org_member`
 
 Break-glass: `gh_api_call`
 

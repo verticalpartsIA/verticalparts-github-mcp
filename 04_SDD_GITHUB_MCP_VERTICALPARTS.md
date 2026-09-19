@@ -43,10 +43,12 @@ Carrega `.env`: transporte/bind MCP, App ID, caminho da chave privada, installat
 - `_build_jwt()`: assina um JWT RS256 com `iss=App ID`, `iat`/`exp` (TTL ≤ 10min), usando a chave privada do App.
 - `get_installation_token()`: troca o JWT por um installation access token via `POST /app/installations/{id}/access_tokens`; cacheia em memória (`_CachedToken`) e renova quando faltam menos de 5 minutos para expirar, ou sob demanda (`force_refresh`).
 
-Testado localmente com uma chave RSA gerada ad-hoc (não a chave real do App): assinatura e verificação corretas, TTL respeitado. Nunca testado contra `api.github.com` real (App ainda não existe).
+Testado (2026-09-19) contra `api.github.com` real com a chave do App `verticalparts-github-mcp` (App ID `5003128`): JWT assinado, trocado por installation token via `POST /app/installations/163064449/access_tokens`, token usado com sucesso em chamadas subsequentes.
 
 ### 2.4 GitHub client — `github_client.py`
 Wrapper semântico sobre a API REST v3 (`api.github.com`), um método por operação (mesmo idioma do `hostinger.py` do infra-mcp). Renova o token automaticamente em caso de 401 (`retry_on_401`).
+
+**Exceção deliberada**: `get_app()` (usado por `gh_whoami`) não passa pelo fluxo normal de `_headers()`/installation token — monta o header de autenticação com o JWT do App diretamente. `GET /app` é o único endpoint da API REST do GitHub que exige autenticação como o App em si (não como uma instalação); enviar o installation token ali resulta em `401 "A JSON web token could not be decoded"`, porque um installation token não tem formato de JWT. Bug real encontrado no primeiro teste de homologação (2026-09-19) e corrigido no commit `05d805c`.
 
 Ponto sensível: `set_actions_secret` busca a chave pública do repositório (`GET .../actions/secrets/public-key`), criptografa o valor com `nacl.public.SealedBox` (libsodium) e só então envia (`PUT .../actions/secrets/{name}`) — o valor em texto claro nunca trafega sem estar dentro do payload cifrado esperado pela API. Testado localmente com um par de chaves gerado ad-hoc: criptografar e decriptar de volta preserva o valor original.
 
@@ -163,11 +165,19 @@ Mitigação: `audit.py` redige por nome de campo; `gh_set_actions_secret` nunca 
 ### T-006 — merge de PR com CI vermelho sem o operador saber
 Mitigação: instrução explícita (`03_INSTRUCTIONS` seção 9) para checar status de CI antes de merge.
 
+### T-007 — LLM assume que `verticalpartsIA` é organização e tenta operação de membro
+Risco: chamar `gh_list_org_members`/`gh_invite_org_member`/`gh_remove_org_member` contra uma conta pessoal retorna erro (404) — não é destrutivo, mas gera confusão e trabalho perdido se a LLM insistir sem entender por quê.
+Mitigação: `01_RAG` RAG-003A e `CLAUDE.md` documentam explicitamente que é conta pessoal; se essas tools falharem com 404, a causa mais provável é essa, não um bug novo.
+
 ## 8. Estado de implementação (2026-09-19)
 
-Implementado e testado localmente (sem GitHub App real): todas as 38 tools, validação de input, gating de confirmação, JWT, criptografia de secrets.
+Implementado e testado localmente: todas as 38 tools, validação de input, gating de confirmação, JWT, criptografia de secrets.
 
-Não implementado/não testado: nada pendente no código para o escopo atual definido; pendências são todas de **setup** (GitHub App real, deploy), não de código. Ver `00_READ_FIRST` seção 5.
+**Homologado contra a API real do GitHub** (App ID `5003128`, installation `163064449`, `@verticalpartsIA`): autenticação (JWT → installation token), leitura (35 repositórios), escrita real com validação e reversão (criar → ler → fechar issue de teste em `verticalparts-github-mcp#1`). Um bug real foi encontrado e corrigido nesse processo (`get_app()`, ver seção 2.3/2.4).
+
+Descoberta estrutural: `verticalpartsIA` é conta de usuário, não organização — tools de "membro de organização" ficam sem efeito prático até/se isso mudar (ver seção 7, T-007, e `01_RAG` RAG-003A).
+
+Não implementado/não testado ainda: deploy como serviço systemd + Nginx público; teste do protocolo MCP em si via HTTP real (`initialize`/`tools/list`/`tools/call`). Ver `00_READ_FIRST` seção 5.
 
 ## 9. Evolução futura (backlog, não implementado)
 

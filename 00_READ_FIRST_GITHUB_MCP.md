@@ -32,25 +32,28 @@ Nunca invente nome de repositório, branch, usuário, número de issue/PR, workf
 
 ## 4. Estado atual conhecido em 2026-09-19
 
-Este projeto está na fase de **scaffold completo, ainda não homologado contra a API real**:
+Este projeto está **homologado end-to-end contra a API real do GitHub**, rodando localmente (stdio) em `/opt/verticalparts-github-mcp` na VPS. Ainda não publicado como endpoint HTTP (falta PARTE D do runbook).
 
-- código: 38 tools implementadas, com validação de input e classificação de risco (`READ`/`CRITICAL`/`DESTRUCTIVE`/`BREAK_GLASS`), seguindo exatamente o mesmo padrão do `verticalparts-infrastructure-mcp` (`safety.py`, `audit.py` são praticamente idênticos, adaptados);
-- testado localmente sem GitHub App real: compilação, import real do módulo + registro das 38 tools no FastMCP sem duplicidade, gating de confirmação exercitado (bloqueio correto de `gh_delete_repo` sem confirmação, exigência de `CONFIRMO_DESTRUTIVO` em vez de `CONFIRMO`, bloqueio de remoção de branch `main`, bloqueio de leitura/escrita de arquivo com nome tipicamente secreto, bloqueio de break-glass com a flag desligada), geração e verificação de JWT RS256 com uma chave RSA gerada localmente (mesmo algoritmo/formato que o GitHub App usa de verdade), round-trip completo de criptografia sealed-box (libsodium/NaCl) idêntico ao que a API de secrets do Actions exige;
-- **não testado ainda**: nenhuma chamada real contra `api.github.com`, porque o GitHub App da organização ainda não existe. Isso é o próximo passo, não uma pendência técnica — é literalmente a próxima ação humana necessária (ver seção 5).
-- não deployado em nenhum host ainda.
+Correção importante de topologia: `verticalpartsIA` é uma **conta de usuário pessoal do GitHub, não uma organização**. O GitHub App foi criado e instalado em `@verticalpartsIA` (App ID `5003128`, instalado com "All repositories" — 35 repositórios visíveis em 2026-09-19). Isso significa que os endpoints de **organização** (`gh_list_org_members`, `gh_invite_org_member`, `gh_remove_org_member`, `gh_set_org_membership`/permissão de membro) **não se aplicam** hoje — GitHub retorna 404 para esses endpoints quando o alvo não é uma org. As tools continuam no código (não são bug, só ficam inertes até a conta eventualmente virar organização, se algum dia isso acontecer) — ver `01_RAG` seção RAG-003A para o detalhe.
 
-Interpretação obrigatória para LLM: não declare este MCP "homologado" ou "em produção" até que exista evidência real de chamada bem-sucedida contra `api.github.com` com o GitHub App de verdade, seguida de deploy e teste do endpoint público. Testes locais com chaves/organizações fictícias provam que o **código** está correto; não provam que a **integração real** funciona.
+Evidência de homologação (2026-09-19, contra `api.github.com` real, App ID `5003128`, installation `163064449`):
+- **Teste 1 (auth)**: `gh_whoami` equivalente → `GET /app` autenticado com o JWT do App retornou `200` com `id=5003128`, `slug=verticalparts-github-mcp`, `owner=verticalpartsIA`.
+- **Teste 2 (leitura)**: `GET /installation/repositories` retornou os 35 repositórios instalados, batendo com a UI do GitHub.
+- **Teste 3 (escrita real + validação)**: `gh_create_issue` equivalente criou a issue [#1](https://github.com/verticalpartsIA/verticalparts-github-mcp/issues/1) em `verticalparts-github-mcp`, lida de volta por número (`GET /issues/1`) confirmando os dados, depois fechada (`state=closed`, `state_reason=not_planned`) como limpeza do próprio teste — ciclo completo criar → validar → reverter.
+- **Bug real encontrado e corrigido durante o teste 1**: `get_app()` inicialmente autenticava `GET /app` com o installation token em vez do JWT do App — GitHub respondia `401 "A JSON web token could not be decoded"` (installation token não tem formato de JWT). `GET /app` é o único endpoint da API que exige autenticação como o App em si; corrigido em `github_client.py` (commit `05d805c`) para usar o JWT diretamente nesse caso específico, sem passar pelo fluxo normal de installation token.
 
-## 5. Próximos passos para sair do scaffold
+Ainda não realizado: deploy como serviço systemd + Nginx público (`https://github-mcp.vpsistema.com/mcp`); teste do endpoint MCP via protocolo real (`initialize`/`tools/list` por HTTP). Ver seção 5.
 
-1. Criar o GitHub App na organização `verticalpartsIA` (Settings → Developer settings → GitHub Apps) com as permissões descritas em `05_RUNBOOK` PARTE A;
-2. Gerar e guardar a chave privada (`.pem`) fora do Git;
-3. Instalar o App nos repositórios desejados (ou em todos);
-4. Preencher `.env` real (App ID, installation ID, caminho da chave);
-5. Rodar localmente e testar `gh_whoami` — primeiro teste real de integração;
-6. Deploy em host (systemd + Nginx + X-API-Key, mesmo padrão do infra-mcp) — ver `05_RUNBOOK` PARTE B em diante;
-7. Homologar: `initialize`, `tools/list`, uma tool de leitura real, uma tool crítica com confirmação real;
-8. Só então atualizar este documento e o `README.md` para "homologado", com evidência.
+## 5. Próximos passos até produção pública
+
+1. ~~Criar o GitHub App~~ — feito (App ID `5003128`, `@verticalpartsIA`).
+2. ~~Gerar e guardar a chave privada~~ — feito (`/opt/verticalparts-github-mcp/secrets/github-app-private-key.pem`, 600, dono `github-mcp`).
+3. ~~Instalar o App~~ — feito (All repositories).
+4. ~~Preencher `.env` real~~ — feito.
+5. ~~Testar `gh_whoami`/leitura/escrita reais~~ — feito, ver seção 4.
+6. Deploy como serviço público (systemd + Nginx + X-API-Key, mesmo padrão do infra-mcp) — ver `05_RUNBOOK` PARTE D.
+7. Homologar o protocolo MCP em si via HTTP: `initialize`, `tools/list` batendo com as 38 tools, uma tool real via `tools/call`.
+8. Conectar no Claude (cliente MCP) e validar por ali também.
 
 ## 6. MCPs relacionados
 

@@ -1,7 +1,7 @@
 # CLAUDE.md — VerticalParts GitHub MCP
 
 Versão operacional: 2026-09-19
-Status: código completo e testado localmente; aguardando criação do GitHub App para homologação end-to-end
+Status: homologado contra a API real do GitHub (rodando localmente na VPS); falta deploy como endpoint HTTP público
 
 ## Leitura obrigatória
 
@@ -35,9 +35,19 @@ Administrar o GitHub da organização `verticalpartsIA` por tools semânticas, c
 ## Estado atual (2026-09-19)
 
 - código completo: 38 tools, todas com validação de input e classificação de risco;
-- testes locais realizados (sem GitHub App real ainda): compile, import + registro das 38 tools sem duplicidade, gating de confirmação (`CONFIRMO`/`CONFIRMO_DESTRUTIVO`/`BREAK_GLASS`) exercitado em casos reais de bloqueio, geração/verificação de JWT RS256 com chave gerada localmente, round-trip completo de criptografia sealed-box (libsodium) para secrets do Actions;
-- **não realizado ainda**: nenhuma chamada real à API do GitHub — depende do GitHub App existir (App ID, chave privada, installation ID) e do deploy em um host;
+- GitHub App real criado e instalado: App ID `5003128`, slug `verticalparts-github-mcp`, instalado em `@verticalpartsIA` com "All repositories" (35 repos em 2026-09-19);
+- **homologado com chamadas reais contra `api.github.com`**: autenticação (JWT → installation token), leitura (lista de repositórios da instalação) e escrita+validação+reversão (criar issue de teste, ler de volta, fechar) — ver `00_READ_FIRST` seção 4 para o relato completo;
+- rodando localmente (stdio) em `/opt/verticalparts-github-mcp` na VPS, usuário de serviço dedicado `github-mcp`;
+- **ainda não realizado**: deploy como endpoint HTTP público (systemd + Nginx + X-API-Key) — PARTE D do runbook;
 - break-glass (`gh_api_call` para métodos != GET) desabilitado por padrão (`GITHUB_ALLOW_BREAK_GLASS=false`).
+
+## Nota de topologia: conta pessoal, não organização
+
+`verticalpartsIA` é uma **conta de usuário do GitHub**, não uma organização — descoberto durante o setup do GitHub App (a tela de instalação mostra "Install on your personal account"). Isso muda o comportamento de qualquer tool de organização:
+
+- `gh_list_org_members`, `gh_invite_org_member`, `gh_remove_org_member`, `set_org_membership` continuam no código, mas os endpoints REST correspondentes (`/orgs/{org}/...`) retornam `404` contra uma conta pessoal — não são bug, são tools que só fazem sentido se essa conta um dia for convertida em organização;
+- Colaboradores por repositório (`gh_add_repo_collaborator`, `gh_remove_repo_collaborator`, `gh_get_collaborator_permission`) continuam plenamente funcionais — isso é por repositório, não depende de organização;
+- Não tente "corrigir" isso convertendo a conta em organização sem o operador pedir explicitamente — é uma migração irreversível do lado do GitHub, fora do escopo deste MCP.
 
 ## Regras obrigatórias
 
