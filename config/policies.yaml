@@ -1,0 +1,13 @@
+confirmations:
+  critical: "CONFIRMO"
+  destructive: "CONFIRMO_DESTRUTIVO"
+  break_glass: "BREAK_GLASS"
+
+break_glass:
+  env_flag: "GITHUB_ALLOW_BREAK_GLASS"
+  default: false
+
+notes:
+  - "gh_delete_repo e gh_remove_org_member são as operações de maior risco do catálogo — sempre confirmar alvo exato antes de pedir CONFIRMO_DESTRUTIVO."
+  - "gh_delete_branch recusa remover main/master independentemente de confirmação."
+  - "Secrets de Actions nunca são lidos de volta pela API do GitHub; gh_list_actions_secrets só retorna nomes."

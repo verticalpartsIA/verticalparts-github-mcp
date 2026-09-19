@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+data/
+config/repos.yaml
+config/github-app-private-key.pem
+secrets/
+*.bak
+*.egg-info/
+build/
+dist/

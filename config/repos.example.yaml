@@ -1,0 +1,24 @@
+repos:
+  verticalparts-infrastructure-mcp:
+    criticality: critical
+    description: "MCP de infraestrutura (VPS + Hostinger) — CI/CD indireto: mudanças no código chegam à VPS via git pull manual/break-glass, não Actions."
+    default_branch: main
+    notes:
+      - "Não tem workflow GitHub Actions de deploy automático."
+
+  005_vpclick:
+    criticality: critical
+    description: "VPClick — produção via Docker na VPS."
+    default_branch: main
+    notes:
+      - "Deploy real é .github/workflows/deploy-vps.yml — mudanças em secrets/variables deste repo podem quebrar deploy de produção imediatamente."
+
+  003_requisicoes:
+    criticality: high
+    description: "VPRequisições — produção no Shared Hosting Hostinger via auto-deploy Git."
+    default_branch: main
+
+# Copie este arquivo para config/repos.yaml somente no ambiente de execução.
+# config/repos.yaml é ignorado pelo Git — não é catálogo público, é registro operacional.
+# Critérios de 'criticality': critical (produção direta/financeiro/segredo), high (produção indireta),
+# medium (staging/ferramenta interna), low (docs/protótipo).
