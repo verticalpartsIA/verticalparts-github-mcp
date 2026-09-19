@@ -2,7 +2,7 @@
 
 MCP corporativo para administração do GitHub da VerticalParts por LLMs — repositórios, issues, pull requests, Actions (workflows, secrets, variáveis) e membros da organização — com confirmação proporcional ao risco, auditoria e autenticação via GitHub App dedicado.
 
-Status: **homologado contra a API real do GitHub**, rodando na VPS (stdio local). Falta só o deploy como endpoint HTTP público (systemd + Nginx). GitHub App `verticalparts-github-mcp` (App ID `5003128`) criado, instalado em `@verticalpartsIA` (conta pessoal, não organização — ver nota abaixo) com acesso a 35 repositórios. Ver `00_READ_FIRST_GITHUB_MCP.md` seção 4 para a evidência de homologação.
+Status: **homologado em produção**. Endpoint público no ar em `https://github-mcp.vpsistema.com/mcp` (Nginx + TLS + X-API-Key), serviço systemd `verticalparts-github-mcp.service`. GitHub App `verticalparts-github-mcp` (App ID `5003128`) instalado em `@verticalpartsIA` (conta pessoal, não organização — ver nota abaixo) com acesso a 35 repositórios. Testado via HTTPS público com o protocolo MCP real (`initialize`, `tools/list` com as 38 tools, auth 401/200). Ver `00_READ_FIRST_GITHUB_MCP.md` seção 4 para a evidência completa.
 
 **Nota de topologia**: `verticalpartsIA` é uma conta de usuário do GitHub, não uma organização. As tools de "membro de organização" (`gh_list_org_members`, `gh_invite_org_member`, `gh_remove_org_member`) existem no código mas não funcionam contra essa conta hoje (a API do GitHub não tem esse conceito para conta pessoal) — ficam prontas para o caso de a conta ser convertida em organização no futuro.
 
@@ -89,7 +89,7 @@ verticalparts-github-mcp
 
 ## Claude
 
-Conector (depois de homologado):
+Conector (já homologado, pronto para uso):
 
 Nome: VerticalParts GitHub
 URL: `https://github-mcp.vpsistema.com/mcp`

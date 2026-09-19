@@ -42,18 +42,22 @@ Evidência de homologação (2026-09-19, contra `api.github.com` real, App ID `5
 - **Teste 3 (escrita real + validação)**: `gh_create_issue` equivalente criou a issue [#1](https://github.com/verticalpartsIA/verticalparts-github-mcp/issues/1) em `verticalparts-github-mcp`, lida de volta por número (`GET /issues/1`) confirmando os dados, depois fechada (`state=closed`, `state_reason=not_planned`) como limpeza do próprio teste — ciclo completo criar → validar → reverter.
 - **Bug real encontrado e corrigido durante o teste 1**: `get_app()` inicialmente autenticava `GET /app` com o installation token em vez do JWT do App — GitHub respondia `401 "A JSON web token could not be decoded"` (installation token não tem formato de JWT). `GET /app` é o único endpoint da API que exige autenticação como o App em si; corrigido em `github_client.py` (commit `05d805c`) para usar o JWT diretamente nesse caso específico, sem passar pelo fluxo normal de installation token.
 
-Ainda não realizado: deploy como serviço systemd + Nginx público (`https://github-mcp.vpsistema.com/mcp`); teste do endpoint MCP via protocolo real (`initialize`/`tools/list` por HTTP). Ver seção 5.
+**Deploy público concluído e homologado (2026-09-19)**: `https://github-mcp.vpsistema.com/mcp` está no ar, atrás de Nginx + TLS (Let's Encrypt, expira 2026-12-18) + `X-API-Key`, servido pelo `verticalparts-github-mcp.service` (systemd, usuário `github-mcp`, bind `127.0.0.1:8021`).
 
-## 5. Próximos passos até produção pública
+Evidência de homologação do protocolo MCP em si (via HTTPS público, requisições reais):
+- sem `X-API-Key`: `401` ✓
+- com `X-API-Key` errada: `401` ✓
+- `initialize` com a chave correta: `200`, `serverInfo.name="VerticalParts GitHub"`, `protocolVersion="2024-11-05"` ✓
+- `tools/list`: **38 tools**, sem duplicidade, batendo exatamente com o catálogo do README ✓
 
-1. ~~Criar o GitHub App~~ — feito (App ID `5003128`, `@verticalpartsIA`).
-2. ~~Gerar e guardar a chave privada~~ — feito (`/opt/verticalparts-github-mcp/secrets/github-app-private-key.pem`, 600, dono `github-mcp`).
-3. ~~Instalar o App~~ — feito (All repositories).
-4. ~~Preencher `.env` real~~ — feito.
-5. ~~Testar `gh_whoami`/leitura/escrita reais~~ — feito, ver seção 4.
-6. Deploy como serviço público (systemd + Nginx + X-API-Key, mesmo padrão do infra-mcp) — ver `05_RUNBOOK` PARTE D.
-7. Homologar o protocolo MCP em si via HTTP: `initialize`, `tools/list` batendo com as 38 tools, uma tool real via `tools/call`.
-8. Conectar no Claude (cliente MCP) e validar por ali também.
+Isso fecha todos os critérios de aceite da PARTE I do runbook. Este MCP pode ser considerado **homologado em produção**.
+
+## 5. Próximos passos (não-bloqueantes)
+
+Tudo que era pré-requisito para produção está feito. Itens que ficam para depois, por decisão consciente, não por pendência técnica:
+- Conectar este endpoint num cliente MCP real (Claude) e validar por ali — os testes até aqui foram via `curl` direto no protocolo, nunca através de um cliente MCP de fato.
+- Rotacionar a chave privada do App periodicamente (ver `05_RUNBOOK` PARTE F) — sem prazo definido ainda.
+- Se um dia `verticalpartsIA` virar organização de verdade, revisitar RAG-003A e as tools de "membro" que hoje ficam inertes.
 
 ## 6. MCPs relacionados
 

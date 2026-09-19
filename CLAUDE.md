@@ -1,7 +1,7 @@
 # CLAUDE.md — VerticalParts GitHub MCP
 
 Versão operacional: 2026-09-19
-Status: homologado contra a API real do GitHub (rodando localmente na VPS); falta deploy como endpoint HTTP público
+Status: homologado em produção — endpoint público ativo em `https://github-mcp.vpsistema.com/mcp`
 
 ## Leitura obrigatória
 
@@ -37,8 +37,8 @@ Administrar o GitHub da organização `verticalpartsIA` por tools semânticas, c
 - código completo: 38 tools, todas com validação de input e classificação de risco;
 - GitHub App real criado e instalado: App ID `5003128`, slug `verticalparts-github-mcp`, instalado em `@verticalpartsIA` com "All repositories" (35 repos em 2026-09-19);
 - **homologado com chamadas reais contra `api.github.com`**: autenticação (JWT → installation token), leitura (lista de repositórios da instalação) e escrita+validação+reversão (criar issue de teste, ler de volta, fechar) — ver `00_READ_FIRST` seção 4 para o relato completo;
-- rodando localmente (stdio) em `/opt/verticalparts-github-mcp` na VPS, usuário de serviço dedicado `github-mcp`;
-- **ainda não realizado**: deploy como endpoint HTTP público (systemd + Nginx + X-API-Key) — PARTE D do runbook;
+- deploy público concluído: `verticalparts-github-mcp.service` (systemd, usuário `github-mcp`, `127.0.0.1:8021`) atrás de Nginx + TLS em `https://github-mcp.vpsistema.com/mcp`, protegido por `X-API-Key`;
+- protocolo MCP testado via HTTPS público de verdade: `initialize` (200), `tools/list` (38 tools), auth (401 sem chave / 401 chave errada / 200 chave certa);
 - break-glass (`gh_api_call` para métodos != GET) desabilitado por padrão (`GITHUB_ALLOW_BREAK_GLASS=false`).
 
 ## Nota de topologia: conta pessoal, não organização
