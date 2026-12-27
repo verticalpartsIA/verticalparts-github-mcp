@@ -34,7 +34,7 @@ Claude / Claude Code / outro cliente MCP
 ## 2. Componentes
 
 ### 2.1 FastMCP server — `src/verticalparts_github_mcp/server.py`
-Registra as 38 tools, valida argumentos, aplica classificação de risco, chama o client GitHub, escreve auditoria.
+Registra as 42 tools, valida argumentos, aplica classificação de risco, chama o client GitHub, escreve auditoria.
 
 ### 2.2 Settings — `config.py`
 Carrega `.env`: transporte/bind MCP, App ID, caminho da chave privada, installation ID, base da API, org padrão, paths de registro/políticas/auditoria, flag de break-glass.

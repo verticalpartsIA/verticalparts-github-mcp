@@ -170,6 +170,39 @@ class GitHubClient:
     async def comment_issue(self, owner: str, repo: str, number: int, body: str) -> Any:
         return await self.request_ok("POST", f"/repos/{owner}/{repo}/issues/{number}/comments", json={"body": body})
 
+    # --- discussions ---
+    # Leitura pela API REST; escrita pela mutation GraphQL addDiscussionComment.
+
+    async def list_discussions(self, owner: str, repo: str, page: int, per_page: int) -> Any:
+        return await self.request_ok(
+            "GET", f"/repos/{owner}/{repo}/discussions", params={"page": page, "per_page": per_page}
+        )
+
+    async def get_discussion(self, owner: str, repo: str, number: int) -> Any:
+        return await self.request_ok("GET", f"/repos/{owner}/{repo}/discussions/{number}")
+
+    async def list_discussion_comments(self, owner: str, repo: str, number: int, page: int, per_page: int) -> Any:
+        return await self.request_ok(
+            "GET",
+            f"/repos/{owner}/{repo}/discussions/{number}/comments",
+            params={"page": page, "per_page": per_page},
+        )
+
+    async def comment_discussion(self, owner: str, repo: str, number: int, body: str) -> Any:
+        discussion = await self.get_discussion(owner, repo, number)
+        query = (
+            "mutation($id: ID!, $body: String!) {"
+            " addDiscussionComment(input: {discussionId: $id, body: $body}) {"
+            " comment { id url body author { login } createdAt } } }"
+        )
+        result = await self.request_ok(
+            "POST", "/graphql", json={"query": query, "variables": {"id": discussion["node_id"], "body": body}}
+        )
+        # GraphQL responde 200 mesmo quando a operação falha.
+        if result.get("errors"):
+            raise RuntimeError(f"GitHub GraphQL addDiscussionComment: {str(result['errors'])[:1000]}")
+        return result["data"]["addDiscussionComment"]["comment"]
+
     # --- pull requests ---
 
     async def list_pull_requests(self, owner: str, repo: str, state: str, page: int, per_page: int) -> Any:
