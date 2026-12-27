@@ -36,7 +36,7 @@ A documentação canônica está na raiz, em ordem:
 5. [04_SDD_GITHUB_MCP_VERTICALPARTS.md](./04_SDD_GITHUB_MCP_VERTICALPARTS.md)
 6. [05_RUNBOOK_COPY_PASTE_SETUP_AND_RECOVERY.md](./05_RUNBOOK_COPY_PASTE_SETUP_AND_RECOVERY.md)
 
-## Catálogo de tools (38)
+## Catálogo de tools (42)
 
 Contexto: `gh_whoami`, `gh_list_registered_repos`
 
@@ -45,6 +45,8 @@ Repositórios: `gh_list_repos`, `gh_get_repo`, `gh_create_repo`, `gh_archive_rep
 Arquivos: `gh_get_file_contents`, `gh_commit_file`, `gh_delete_file`
 
 Issues: `gh_list_issues`, `gh_get_issue`, `gh_create_issue`, `gh_comment_issue`
+
+Discussions (exige a permissão `Discussions: Read and write` no App): `gh_list_discussions`, `gh_get_discussion`, `gh_list_discussion_comments`, `gh_comment_discussion`
 
 Pull requests: `gh_list_pull_requests`, `gh_get_pull_request`, `gh_create_pull_request`, `gh_merge_pull_request`
 

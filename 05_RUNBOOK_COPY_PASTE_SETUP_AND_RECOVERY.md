@@ -22,6 +22,7 @@ Campos importantes:
   - Contents: Read and write (arquivos, branches)
   - Metadata: Read-only (obrigatório, sempre marcado)
   - Issues: Read and write
+  - Discussions: Read and write
   - Pull requests: Read and write
   - Actions: Read and write (workflows)
   - Secrets: Read and write (Actions secrets)

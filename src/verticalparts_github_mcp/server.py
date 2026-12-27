@@ -66,6 +66,12 @@ def _secret_name(name: str) -> str:
     return value
 
 
+def _json_arg(value: str | dict[str, Any] | list[Any] | None) -> Any:
+    if isinstance(value, str):
+        return json.loads(value) if value else None
+    return value
+
+
 # --------------------------------------------------------------------------
 # Contexto / whoami
 # --------------------------------------------------------------------------
@@ -258,6 +264,40 @@ async def gh_comment_issue(repo: str, number: int, body: str, org: str | None = 
 
 
 # --------------------------------------------------------------------------
+# Discussions
+# --------------------------------------------------------------------------
+
+@mcp.tool()
+async def gh_list_discussions(repo: str, page: int = 1, per_page: int = 30, org: str | None = None) -> Any:
+    """Lista as discussions de um repositório."""
+    p, limit = max(1, int(page)), max(1, min(int(per_page), 100))
+    return await github.list_discussions(_org(org), _repo(repo), p, limit)
+
+
+@mcp.tool()
+async def gh_get_discussion(repo: str, number: int, org: str | None = None) -> Any:
+    """Consulta uma discussion específica."""
+    return await github.get_discussion(_org(org), _repo(repo), int(number))
+
+
+@mcp.tool()
+async def gh_list_discussion_comments(repo: str, number: int, page: int = 1, per_page: int = 30, org: str | None = None) -> Any:
+    """Lista os comentários de uma discussion."""
+    p, limit = max(1, int(page)), max(1, min(int(per_page), 100))
+    return await github.list_discussion_comments(_org(org), _repo(repo), int(number), p, limit)
+
+
+@mcp.tool()
+async def gh_comment_discussion(repo: str, number: int, body: str, org: str | None = None, confirmation: str | None = None) -> Any:
+    """Comenta em uma discussion. Exige confirmation='CONFIRMO'."""
+    require_confirmation(Risk.CRITICAL, confirmation)
+    o, r = _org(org), _repo(repo)
+    result = await github.comment_discussion(o, r, int(number), body)
+    write_audit("gh_comment_discussion", {"org": o, "repo": r, "number": number, "ok": True})
+    return result
+
+
+# --------------------------------------------------------------------------
 # Pull requests
 # --------------------------------------------------------------------------
 
@@ -324,11 +364,11 @@ async def gh_get_workflow_run(repo: str, run_id: int, method: str = "status", or
 
 
 @mcp.tool()
-async def gh_trigger_workflow(repo: str, workflow_id: str, ref: str = "main", inputs_json: str | None = None, org: str | None = None, confirmation: str | None = None) -> Any:
+async def gh_trigger_workflow(repo: str, workflow_id: str, ref: str = "main", inputs_json: str | dict[str, Any] | None = None, org: str | None = None, confirmation: str | None = None) -> Any:
     """Dispara um workflow_dispatch. workflow_id pode ser o nome do arquivo (ex: deploy.yml) ou o ID numérico. Exige confirmation='CONFIRMO'."""
     require_confirmation(Risk.CRITICAL, confirmation)
     o, r = _org(org), _repo(repo)
-    inputs = json.loads(inputs_json) if inputs_json else None
+    inputs = _json_arg(inputs_json)
     result = await github.trigger_workflow(o, r, workflow_id, _branch(ref), inputs)
     write_audit("gh_trigger_workflow", {"org": o, "repo": r, "workflow_id": workflow_id, "ref": ref, "ok": True})
     return result
@@ -457,14 +497,14 @@ async def gh_remove_org_member(username: str, org: str | None = None, confirmati
 # --------------------------------------------------------------------------
 
 @mcp.tool()
-async def gh_api_call(method: str, path: str, body_json: str | None = None, confirmation: str | None = None) -> Any:
+async def gh_api_call(method: str, path: str, body_json: str | dict[str, Any] | list[Any] | None = None, confirmation: str | None = None) -> Any:
     """BREAK-GLASS: chamada direta à API REST do GitHub para endpoint ainda sem tool semântica. GET é leitura; qualquer outro método exige confirmation='BREAK_GLASS'. Exige GITHUB_ALLOW_BREAK_GLASS=true."""
     method_u = method.upper().strip()
     if method_u != "GET":
         if not settings.allow_break_glass:
             raise PermissionError("Break-glass está desabilitado por GITHUB_ALLOW_BREAK_GLASS=false")
         require_confirmation(Risk.BREAK_GLASS, confirmation)
-    body = json.loads(body_json) if body_json else None
+    body = _json_arg(body_json)
     result = await github.request_ok(method_u, path, json=body)
     write_audit("gh_api_call", {"method": method_u, "path": path, "ok": True})
     return result

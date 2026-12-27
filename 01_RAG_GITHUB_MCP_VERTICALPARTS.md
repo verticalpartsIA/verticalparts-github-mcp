@@ -50,17 +50,17 @@ Descoberto durante a criação do GitHub App (2026-09-19): `verticalpartsIA` é 
 
 O conector GitHub genérico (`github/github-mcp-server`, usado hoje pelo Claude Code) dá acesso amplo sem confirmação por risco: não existe diferença de fricção entre listar PRs e apagar um repositório. Este MCP adiciona exatamente essa camada. Não confundir os dois ao decidir qual usar: para operação casual de leitura/PR/review em uma sessão de desenvolvimento, o conector genérico continua fazendo sentido; para automações e operações administrativas de maior risco (criar/apagar repositório, secrets, membros da org), prefira este MCP quando ele estiver homologado.
 
-## RAG-005 — Catálogo de tools (38, ver README.md para a lista com uma linha por tool)
+## RAG-005 — Catálogo de tools (42, ver README.md para a lista com uma linha por tool)
 
-Categorias: contexto, repositórios, arquivos, issues, pull requests, Actions (workflows), Actions secrets/variáveis, membros/colaboradores, break-glass.
+Categorias: contexto, repositórios, arquivos, issues, pull requests, discussions, Actions (workflows), Actions secrets/variáveis, membros/colaboradores, break-glass.
 
 Padrão de tool combinada com `method`: `gh_get_pull_request(repo, number, method=get|files|commits|reviews)`, `gh_get_workflow_run(repo, run_id, method=status|jobs)` — mesmo padrão usado em `hostinger_api_call`/`docker_compose_action` no infra-mcp, inspirado no padrão do servidor oficial do GitHub (`pull_request_read` com múltiplos métodos).
 
 ## RAG-006 — Política de risco
 
-READ: sem confirmação. Exemplos: `gh_list_repos`, `gh_get_repo`, `gh_list_branches`, `gh_get_file_contents`, `gh_list_issues`, `gh_get_issue`, `gh_list_pull_requests`, `gh_get_pull_request`, `gh_list_workflow_runs`, `gh_get_workflow_run`, `gh_list_actions_secrets` (só nomes), `gh_list_actions_variables`, `gh_list_org_members`, `gh_get_collaborator_permission`, `gh_whoami`, `gh_list_registered_repos`.
+READ: sem confirmação. Exemplos: `gh_list_repos`, `gh_get_repo`, `gh_list_branches`, `gh_get_file_contents`, `gh_list_issues`, `gh_get_issue`, `gh_list_pull_requests`, `gh_get_pull_request`, `gh_list_discussions`, `gh_get_discussion`, `gh_list_discussion_comments`, `gh_list_workflow_runs`, `gh_get_workflow_run`, `gh_list_actions_secrets` (só nomes), `gh_list_actions_variables`, `gh_list_org_members`, `gh_get_collaborator_permission`, `gh_whoami`, `gh_list_registered_repos`.
 
-CRITICAL (`CONFIRMO`): `gh_create_repo`, `gh_archive_repo`, `gh_create_branch`, `gh_set_branch_protection`, `gh_commit_file`, `gh_create_issue`, `gh_comment_issue`, `gh_create_pull_request`, `gh_merge_pull_request`, `gh_trigger_workflow`, `gh_set_actions_secret`, `gh_set_actions_variable`, `gh_add_repo_collaborator`, `gh_invite_org_member`.
+CRITICAL (`CONFIRMO`): `gh_create_repo`, `gh_archive_repo`, `gh_create_branch`, `gh_set_branch_protection`, `gh_commit_file`, `gh_create_issue`, `gh_comment_issue`, `gh_comment_discussion`, `gh_create_pull_request`, `gh_merge_pull_request`, `gh_trigger_workflow`, `gh_set_actions_secret`, `gh_set_actions_variable`, `gh_add_repo_collaborator`, `gh_invite_org_member`.
 
 DESTRUCTIVE (`CONFIRMO_DESTRUTIVO`): `gh_delete_repo`, `gh_delete_branch` (recusa main/master mesmo assim), `gh_delete_file`, `gh_remove_actions_secret`, `gh_remove_actions_variable`, `gh_remove_repo_collaborator`, `gh_remove_org_member`.
 
